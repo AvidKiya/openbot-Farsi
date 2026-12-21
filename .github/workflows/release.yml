@@ -73,6 +73,8 @@ jobs:
 
       - name: Download and verify pinned remote-desktop runtime (Windows x64)
         shell: bash
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           bun scripts/prepare-remote-desktop-runtime.ts win32 x64
           bun run verify:remote-desktop-runtime --windows
@@ -168,6 +170,8 @@ jobs:
 
       - name: Download and verify pinned remote-desktop runtime (Linux x64)
         shell: bash
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           bun scripts/prepare-remote-desktop-runtime.ts linux x64
           bun run verify:remote-desktop-runtime --linux
