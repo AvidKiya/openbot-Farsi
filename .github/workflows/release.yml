@@ -227,10 +227,37 @@ jobs:
   build-android:
     name: Build Android arm64 (APK)
     runs-on: ubuntu-24.04
-    timeout-minutes: 120
+    timeout-minutes: 150
+    env:
+      CI: "1"
+      EXPO_NO_TELEMETRY: "1"
+      EXPO_PUBLIC_APP_ENV: production
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
+
+      - name: Free runner disk and give Gradle swap and memory headroom
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Same disk cleanup and swap recipe as upstream .github/workflows/release-android.yml.
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/local/share/boost /opt/hostedtoolcache/CodeQL
+          if [ -n "${ANDROID_HOME:-}" ] && [ -d "$ANDROID_HOME/system-images" ]; then
+            sudo rm -rf "$ANDROID_HOME"/system-images || true
+          fi
+          mkdir -p ~/.gradle
+          cat >> ~/.gradle/gradle.properties <<'PROPS'
+          org.gradle.jvmargs=-Xmx6g -XX:MaxMetaspaceSize=2g -XX:+HeapDumpOnOutOfMemoryError -Dfile.encoding=UTF-8
+          org.gradle.workers.max=2
+          PROPS
+          if ! swapon --show | grep -q .; then
+            sudo fallocate -l 8G /swapfile-build || sudo dd if=/dev/zero of=/swapfile-build bs=1M count=8192
+            sudo chmod 600 /swapfile-build
+            sudo mkswap /swapfile-build
+            sudo swapon /swapfile-build || true
+          fi
+          free -h
+          df -h "$GITHUB_WORKSPACE"
 
       - name: Set up Bun, Node and dependencies
         uses: ./.github/actions/setup-bun
@@ -251,7 +278,7 @@ jobs:
           VERSION=$(node -p "require('./apps/mobile/package.json').version")
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
 
-      - name: Install Android SDK platform 37, build-tools and NDK
+      - name: Install Android SDK platform 37.0, build-tools, CMake and NDK
         shell: bash
         run: |
           set -euo pipefail
@@ -259,32 +286,40 @@ jobs:
           echo "ANDROID_HOME=$SDK_DIR" >> "$GITHUB_ENV"
           SDKMANAGER="$SDK_DIR/cmdline-tools/latest/bin/sdkmanager"
           if [ ! -x "$SDKMANAGER" ]; then
-            SDKMANAGER=$(find "$SDK_DIR/cmdline-tools" -name sdkmanager -type f | head -n 1)
+            SDKMANAGER=$(find "$SDK_DIR/cmdline-tools" -name sdkmanager -type f 2>/dev/null | sort -V | tail -n 1)
           fi
           if [ -z "$SDKMANAGER" ] || [ ! -x "$SDKMANAGER" ]; then
-            echo "sdkmanager not found in $SDK_DIR" >&2
+            echo "::error::sdkmanager not found in $SDK_DIR"
+            ls -la "$SDK_DIR" "$SDK_DIR/cmdline-tools" 2>&1 | while IFS= read -r l; do echo "::error::$l"; done
             exit 1
           fi
-          yes | "$SDKMANAGER" --sdk_root="$SDK_DIR" --licenses >/dev/null 2>&1 || true
-          "$SDKMANAGER" --sdk_root="$SDK_DIR" \
-            "platform-tools" \
-            "platforms;android-37" \
-            "build-tools;37.0.0" \
-            "ndk;27.1.12297006"
-          yes | "$SDKMANAGER" --sdk_root="$SDK_DIR" --licenses >/dev/null 2>&1 || true
-          test -d "$SDK_DIR/platforms/android-37"
+          LOG="$RUNNER_TEMP/sdkmanager.log"
+          yes | "$SDKMANAGER" --sdk_root="$SDK_DIR" --licenses > "$LOG" 2>&1 || true
+          if ! "$SDKMANAGER" --sdk_root="$SDK_DIR" \
+              "platform-tools" \
+              "platforms;android-37.0" \
+              "build-tools;37.0.0" \
+              "cmake;3.30.5" \
+              "ndk;27.1.12297006" > "$LOG" 2>&1; then
+            tail -n 30 "$LOG"
+            tail -n 25 "$LOG" | cut -c1-800 | while IFS= read -r l; do echo "::error::$l"; done
+            exit 1
+          fi
+          yes | "$SDKMANAGER" --sdk_root="$SDK_DIR" --licenses > "$LOG" 2>&1 || true
+          ls -d "$SDK_DIR/platforms/"* "$SDK_DIR/build-tools/"* "$SDK_DIR/cmake/"* "$SDK_DIR/ndk/"* | while IFS= read -r d; do echo "SDK installed: $d"; done
+          test -d "$SDK_DIR/platforms/android-37.0"
           test -d "$SDK_DIR/build-tools/37.0.0"
 
-      - name: Run Expo prebuild for Android (CNG)
+      - name: Run mobile codegen and Expo prebuild for Android (CNG)
         shell: bash
-        working-directory: apps/mobile
-        env:
-          EXPO_NO_TELEMETRY: "1"
-          CI: "1"
         run: |
           set -euo pipefail
-          # Keep expo-updates from pulling upstream non-Persian OTA bundles into this Persian APK.
-          # Modify the runner checkout's app.json only; tracked config in git stays unchanged.
+          bun scripts/mobile-codegen.ts
+          cd apps/mobile
+          LOG="$RUNNER_TEMP/prebuild.log"
+          # Disable upstream OTA updates on this self-built Persian APK so updates.openbot.run never
+          # replaces the embedded Persian JS bundle with official English JS bundles.
+          # Only modified in the runner checkout, not in git.
           node -e '
             const fs = require("node:fs");
             const p = "app.json";
@@ -292,23 +327,35 @@ jobs:
             j.expo.updates = { ...(j.expo.updates || {}), enabled: false, checkAutomatically: "NEVER" };
             fs.writeFileSync(p, JSON.stringify(j, null, 2) + "\n");
           '
-          node ../../node_modules/expo/bin/cli prebuild --platform android --no-clean --no-install
+          if ! bun ../../node_modules/expo/bin/cli prebuild --platform android --no-clean --no-install > "$LOG" 2>&1; then
+            tail -n 50 "$LOG"
+            tail -n 25 "$LOG" | cut -c1-800 | while IFS= read -r l; do echo "::error::$l"; done
+            exit 1
+          fi
+          tail -n 25 "$LOG"
+          # Align project gradle.properties JVM args as well.
+          sed -i 's/^org\.gradle\.jvmargs=.*/org.gradle.jvmargs=-Xmx6g -XX:MaxMetaspaceSize=2g -XX:+HeapDumpOnOutOfMemoryError -Dfile.encoding=UTF-8/' android/gradle.properties
+          echo "sdk.dir=${ANDROID_HOME:-${ANDROID_SDK_ROOT}}" > android/local.properties
 
-      - name: Run mobile codegen (uniwind and typed routes)
-        run: bun scripts/mobile-codegen.ts
-
-      - name: Build installable release APK (arm64-v8a, signed with Expo debug keystore)
+      - name: Build installable release APK (arm64-v8a, signed with debug keystore)
         shell: bash
         run: |
           set -euo pipefail
-          export ANDROID_HOME="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          export ANDROID_HOME="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
           export PATH="$ANDROID_HOME/platform-tools:$PATH"
           cd apps/mobile/android
-          echo "sdk.dir=$ANDROID_HOME" > local.properties
-          # Same JVM settings scripts/mobile-android.ts uses for release builds.
-          sed -i 's/^org\.gradle\.jvmargs=.*/org.gradle.jvmargs=-Xmx6g -XX:MaxMetaspaceSize=2g -XX:+HeapDumpOnOutOfMemoryError -Dfile.encoding=UTF-8/' gradle.properties
-          grep -q '^org.gradle.caching=' gradle.properties || echo "org.gradle.caching=true" >> gradle.properties
-          ./gradlew :app:assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a --stacktrace
+          LOG="$RUNNER_TEMP/gradle-android.log"
+          if ! ./gradlew :app:assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a --stacktrace > "$LOG" 2>&1; then
+            tail -n 120 "$LOG"
+            {
+              echo "FAILURE: Android assembleRelease failed."
+              grep -E "^e: |error: |FAILURE:|What went wrong|Execution failed for task|Caused by:|Failed to find|Could not " "$LOG" | head -n 25
+            } | cut -c1-900 | while IFS= read -r l; do echo "::error::$l"; done
+            df -h "$GITHUB_WORKSPACE"
+            free -h
+            exit 1
+          fi
+          tail -n 30 "$LOG"
 
       - name: Verify APK signature and collect APK
         shell: bash
