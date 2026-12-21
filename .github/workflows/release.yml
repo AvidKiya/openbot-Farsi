@@ -466,4 +466,5 @@ jobs:
             gh release create "$TAG" --repo "$REPO" --title "OpenBot $TAG" --target "$COMMIT_SHA" --generate-notes
           fi
           gh release upload "$TAG" release-files/* --repo "$REPO" --clobber
+          gh release edit "$TAG" --repo "$REPO" --draft=false --prerelease=false
           gh release view "$TAG" --repo "$REPO"
