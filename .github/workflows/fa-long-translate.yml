@@ -1,29 +1,34 @@
-name: PH Mask Test
+name: Persian Long Strings Translation
 on:
   push:
     branches:
       - arena/429bf03a-openbot-farsi
     paths:
-      - '.i18n-fa-work/ph-test.mjs'
+      - '.i18n-fa-work/long-todo.json'
+      - '.i18n-fa-work/long-translate.mjs'
 permissions:
   contents: write
+concurrency:
+  group: fa-long-translate
+  cancel-in-progress: false
 jobs:
-  test:
+  translate:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
         with:
           ref: arena/429bf03a-openbot-farsi
           fetch-depth: 1
-      - run: node .i18n-fa-work/ph-test.mjs
-      - name: Commit result
+      - name: Translate long strings
+        run: node .i18n-fa-work/long-translate.mjs
+      - name: Commit translations
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add .i18n-fa-work/ph-test-result.json
-          git commit -m "chore(i18n): placeholder mask test"
-          for i in 1 2 3; do
+          git add .i18n-fa-work/long-translated.json .i18n-fa-work/long-stats.json
+          git diff --cached --quiet || git commit -m "chore(i18n): translate long Persian strings"
+          for i in 1 2 3 4 5; do
             git push origin HEAD:arena/429bf03a-openbot-farsi && exit 0
             git pull --rebase origin arena/429bf03a-openbot-farsi
           done
