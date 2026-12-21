@@ -4,14 +4,18 @@ on:
     branches:
       - arena/429bf03a-openbot-farsi
     paths:
-      - '.i18n-fa-work/strings.json'
+      - '.i18n-fa-work/todo.json'
       - '.i18n-fa-work/translate.mjs'
   workflow_dispatch:
 permissions:
   contents: write
+concurrency:
+  group: fa-translate-batch
+  cancel-in-progress: false
 jobs:
   translate:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
         with:
@@ -23,6 +27,10 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add .i18n-fa-work/out.json
-          git diff --cached --quiet || git commit -m "chore(i18n): translate Persian strings batch"
-          git push origin HEAD:arena/429bf03a-openbot-farsi
+          git add .i18n-fa-work/translated.json .i18n-fa-work/stats.json
+          git diff --cached --quiet || git commit -m "chore(i18n): translate missing Persian strings batch"
+          for i in 1 2 3; do
+            git push origin HEAD:arena/429bf03a-openbot-farsi && exit 0
+            git pull --rebase origin arena/429bf03a-openbot-farsi
+          done
+          exit 1
