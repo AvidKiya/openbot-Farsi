@@ -76,11 +76,17 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          # Use Windows built-in bsdtar (System32) rather than Git Bash GNU tar, which treats C: paths as remote hosts.
+          export PATH="/c/Windows/System32:$PATH"
+          tar --version
           bun scripts/prepare-remote-desktop-runtime.ts win32 x64
           bun run verify:remote-desktop-runtime --windows
 
       - name: Install pinned CUA driver (win32 x64)
-        run: bun scripts/install-cua-driver.ts win32 x64
+        shell: bash
+        run: |
+          export PATH="/c/Windows/System32:$PATH"
+          bun scripts/install-cua-driver.ts win32 x64
 
       - name: Build desktop bundles
         run: bun run build
