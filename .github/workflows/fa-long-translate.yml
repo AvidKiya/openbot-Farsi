@@ -9,7 +9,7 @@ on:
 permissions:
   contents: write
 concurrency:
-  group: fa-long-translate
+  group: fa-long-fast
   cancel-in-progress: false
 jobs:
   translate:
