@@ -1,0 +1,98 @@
+[
+  {
+    "en": "{window} left",
+    "masked": "[[0]] left",
+    "raw": "[[0]] باقی مانده است",
+    "restored": "[{window}] باقی مانده است"
+  },
+  {
+    "en": "{percent} left",
+    "masked": "[[0]] left",
+    "raw": "[[0]] باقی مانده است",
+    "restored": "[{percent}] باقی مانده است"
+  },
+  {
+    "en": "Did you mean {email}?",
+    "masked": "Did you mean [[0]]?",
+    "raw": "منظورت [[0]] بود؟",
+    "restored": "منظورت [{email}] بود؟"
+  },
+  {
+    "en": "Remove {count} files from {folder} and {name}",
+    "masked": "Remove [[0]] files from [[1]] and [[2]]",
+    "raw": "حذف [[0]] فایل از [[1]] و [[2]]",
+    "restored": "حذف [{count}] فایل از [{folder}] و [{name}]"
+  },
+  {
+    "en": "{reason}\n{detail}",
+    "masked": "[[0]]\n[[1]]",
+    "raw": "[[0]]\n[[1]]",
+    "restored": "[{reason}]\n[{detail}]"
+  },
+  {
+    "en": "Keep {name} private",
+    "masked": "Keep [[0]] private",
+    "raw": "[[0]] خصوصی نگه دارید",
+    "restored": "[{name}] خصوصی نگه دارید"
+  },
+  {
+    "en": "Thread {title}",
+    "masked": "Thread [[0]]",
+    "raw": "موضوع [[0]]",
+    "restored": "موضوع [{title}]"
+  },
+  {
+    "en": "{first} and {last}",
+    "masked": "[[0]] and [[1]]",
+    "raw": "[[0]] و [[1]]",
+    "restored": "[{first}] و [{last}]"
+  },
+  {
+    "en": "Error {code}: {reason} in {service}",
+    "masked": "Error [[0]]: [[1]] in [[2]]",
+    "raw": "خطای [[0]]: [[1]] در [[2]]",
+    "restored": "خطای [{code}]: [{reason}] در [{service}]"
+  },
+  {
+    "en": "Invite {name} to {server}",
+    "masked": "Invite [[0]] to [[1]]",
+    "raw": "دعوت از [[0]] به [[1]]",
+    "restored": "دعوت از [{name}] به [{server}]"
+  },
+  {
+    "en": "Your {model} limit resets in {time}",
+    "masked": "Your [[0]] limit resets in [[1]]",
+    "raw": "محدودیت [[0]] شما در [[1]] بازنشانی می‌شود",
+    "restored": "محدودیت [{model}] شما در [{time}] بازنشانی می‌شود"
+  },
+  {
+    "en": "{count}",
+    "masked": "[[0]]",
+    "raw": "[[0]]",
+    "restored": "[{count}]"
+  },
+  {
+    "en": "Open {name}",
+    "masked": "Open [[0]]",
+    "raw": "باز کردن [[0]]",
+    "restored": "باز کردن [{name}]"
+  },
+  {
+    "en": "Agents running: {count}",
+    "masked": "Agents running: [[0]]",
+    "raw": "نمایندگان در حال اجرا: [[0]]",
+    "restored": "نمایندگان در حال اجرا: [{count}]"
+  },
+  {
+    "en": "{name} added {count} skills to {workspace}",
+    "masked": "[[0]] added [[1]] skills to [[2]]",
+    "raw": "[[0]] مهارت‌های [[1]] را به [[2]] اضافه کرد",
+    "restored": "[{name}] مهارت‌های [{count}] را به [{workspace}] اضافه کرد"
+  },
+  {
+    "en": "{count} agents, {count} channels",
+    "masked": "[[0]] agents, [[0]] channels",
+    "raw": "[[0]] نماینده، [[0]] کانال",
+    "restored": "[{count}] نماینده، [{count}] کانال"
+  }
+]
