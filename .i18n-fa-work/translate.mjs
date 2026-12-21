@@ -1,0 +1,15 @@
+import fs from 'node:fs';
+const input = JSON.parse(fs.readFileSync('.i18n-fa-work/strings.json', 'utf8'));
+const keys = Object.keys(input);
+const joined = keys.map(k => input[k]).join(' ||| ');
+const url = 'https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=fa&dt=t&q=' + encodeURIComponent(joined);
+const res = await fetch(url);
+if (!res.ok) throw new Error('HTTP ' + res.status);
+const data = await res.json();
+const text = data[0].map(s => s[0]).join('');
+const parts = text.split('|||').map(s => s.trim());
+console.log('parts:', parts.length, parts);
+if (parts.length !== keys.length) throw new Error('Count mismatch: expected ' + keys.length + ' got ' + parts.length);
+const out = {};
+keys.forEach((k, i) => { out[k] = parts[i]; });
+fs.writeFileSync('.i18n-fa-work/out.json', JSON.stringify(out, null, 2));
