@@ -393,6 +393,17 @@ jobs:
           sha256sum "OpenBot-$VERSION-x64.exe" "OpenBot-$VERSION-x86_64.AppImage" "OpenBot-$MOBILE_VERSION-android-arm64.apk" > SHA256SUMS.txt
           ls -lh
 
+      - name: Package full Persian source archives
+        shell: bash
+        env:
+          VERSION: ${{ steps.meta.outputs.version }}
+        run: |
+          set -euo pipefail
+          ARCHIVE_ROOT="openbot-farsi-$VERSION"
+          git archive --format=tar --prefix="$ARCHIVE_ROOT/" HEAD | gzip -9 > "release-files/OpenBot-Farsi-source-$VERSION.tar.gz"
+          git archive --format=zip --prefix="$ARCHIVE_ROOT/" HEAD > "release-files/OpenBot-Farsi-source-$VERSION.zip"
+          ls -lh "release-files/OpenBot-Farsi-source-$VERSION."*
+
       - name: Create or update GitHub Release and upload assets
         shell: bash
         env:
