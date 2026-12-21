@@ -151,4 +151,6 @@ export const messages = {
   "account.extensionSignIn.expiredBody": "La extensión dejó de esperar. Vuelve a empezar en la extensión.",
   "account.extensionSignIn.failed": "No se pudo responder a la solicitud de inicio de sesión.",
   "account.extensionSignIn.undo": "Deshacer",
+  "account.credits.faMadeBy": "Localizado al persa por KiyaHub",
+  "account.credits.shah": "¡Viva el Shah 👑",
 } as const satisfies PartialTranslation<typeof source>;

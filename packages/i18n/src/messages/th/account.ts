@@ -149,4 +149,6 @@ export const messages = {
   "account.extensionSignIn.expiredBody": "ส่วนขยายหยุดรอแล้ว เริ่มใหม่ในส่วนขยาย",
   "account.extensionSignIn.failed": "ไม่สามารถตอบคำขอลงชื่อเข้าใช้",
   "account.extensionSignIn.undo": "เลิกทำ",
+  "account.credits.faMadeBy": "แปลเป็นภาษาเปอร์เซียโดย KiyaHub",
+  "account.credits.shah": "ขอชาห์ทรงพระเจริญ 👑",
 } as const satisfies PartialTranslation<typeof source>;

@@ -15,6 +15,7 @@ const noticeFields = {
     "ar",
     "de",
     "es",
+    "fa",
     "fr",
     "he",
     "it",

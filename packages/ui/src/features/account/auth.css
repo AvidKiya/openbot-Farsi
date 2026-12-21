@@ -297,6 +297,27 @@
   justify-content: flex-end;
 }
 
+.account-login-credits {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--openbot-space-1) var(--openbot-space-3);
+  margin-top: var(--openbot-space-3);
+  font-size: var(--openbot-text-xs);
+  -webkit-app-region: no-drag;
+}
+
+.account-login-credit-link {
+  width: auto;
+  color: var(--openbot-text-muted);
+  font-size: var(--openbot-text-xs);
+}
+
+.account-login-credit-link:hover:not(:disabled) {
+  color: var(--openbot-text-primary);
+}
+
 .account-login-language {
   position: absolute;
   top: var(--openbot-space-4);

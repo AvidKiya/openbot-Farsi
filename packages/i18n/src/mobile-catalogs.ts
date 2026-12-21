@@ -4,6 +4,7 @@ import { arMobile } from "./messages/ar/mobile";
 import { deMobile } from "./messages/de/mobile";
 import { type AppMobileMessages, enMobile } from "./messages/en/mobile";
 import { esMobile } from "./messages/es/mobile";
+import { faMobile } from "./messages/fa/mobile";
 import { frMobile } from "./messages/fr/mobile";
 import { heMobile } from "./messages/he/mobile";
 import { itMobile } from "./messages/it/mobile";
@@ -22,6 +23,7 @@ const catalogs = {
   ar: arMobile,
   de: deMobile,
   es: esMobile,
+  fa: faMobile,
   en: enMobile,
   fr: frMobile,
   he: heMobile,

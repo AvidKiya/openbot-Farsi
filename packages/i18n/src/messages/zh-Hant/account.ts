@@ -140,4 +140,6 @@ export const messages = {
   "account.extensionSignIn.expiredBody": "擴充功能已停止等待。請在擴充功能中重新開始。",
   "account.extensionSignIn.failed": "無法回應登入請求。",
   "account.extensionSignIn.undo": "撤銷",
+  "account.credits.faMadeBy": "由 KiyaHub 翻譯成波斯語",
+  "account.credits.shah": "沙阿萬歲 👑",
 } as const satisfies PartialTranslation<typeof source>;

@@ -153,4 +153,6 @@ export const messages = defineMessages("account", {
   "account.extensionSignIn.expiredBody": "The extension stopped waiting. Start again in the extension.",
   "account.extensionSignIn.failed": "Could not answer the sign-in request.",
   "account.extensionSignIn.undo": "Undo",
+  "account.credits.faMadeBy": "Localized into Persian by KiyaHub",
+  "account.credits.shah": "Long live the Shah 👑",
 });

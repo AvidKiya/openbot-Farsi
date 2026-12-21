@@ -141,4 +141,6 @@ export const messages = {
   "account.extensionSignIn.expiredBody": "확장 프로그램이 대기를 멈췄어요. 확장 프로그램에서 다시 시작하세요.",
   "account.extensionSignIn.failed": "로그인 요청에 응답하지 못했어요.",
   "account.extensionSignIn.undo": "실행 취소",
+  "account.credits.faMadeBy": "KiyaHub의 페르시아어 현지화",
+  "account.credits.shah": "샤 만세 👑",
 } as const satisfies PartialTranslation<typeof source>;

@@ -1,0 +1,12 @@
+import type { PartialTranslation } from "../../message";
+import type { messages as source } from "../en/window";
+
+export const messages = {
+  "window.localHostTitle": "میزبان محلی OpenBot",
+  "window.localClientTitle": "کارخواه محلی OpenBot",
+  "window.computerUsePermissionTitle": "فعال‌کردن Computer Use",
+  "window.rendererStoppedTitle": "OpenBot از کار افتاد",
+  "window.rendererStoppedBody":
+    "پنجره چندین بار متوقف شد. گفت‌وگو‌های شما ذخیره می‌شوند و عامل‌ها شما به کار خود ادامه می‌دهند.",
+  "window.rendererStoppedReload": "بارگذاری مجدد",
+} as const satisfies PartialTranslation<typeof source>;

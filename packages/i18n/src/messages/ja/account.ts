@@ -142,4 +142,6 @@ export const messages = {
   "account.extensionSignIn.expiredBody": "拡張機能は待機を終了しました。拡張機能でもう一度始めてください。",
   "account.extensionSignIn.failed": "サインインリクエストに応答できませんでした。",
   "account.extensionSignIn.undo": "元に戻す",
+  "account.credits.faMadeBy": "KiyaHub によるペルシア語へのローカライズ",
+  "account.credits.shah": "シャー万歳 👑",
 } as const satisfies PartialTranslation<typeof source>;

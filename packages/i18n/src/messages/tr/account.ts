@@ -151,4 +151,6 @@ export const messages = {
   "account.extensionSignIn.expiredBody": "Uzantı beklemeyi bıraktı. Uzantıda yeniden başlayın.",
   "account.extensionSignIn.failed": "Oturum açma isteği yanıtlanamadı.",
   "account.extensionSignIn.undo": "Geri al",
+  "account.credits.faMadeBy": "KiyaHub tarafından Farsçaya yerelleştirildi",
+  "account.credits.shah": "Şah çok yaşasın 👑",
 } as const satisfies PartialTranslation<typeof source>;

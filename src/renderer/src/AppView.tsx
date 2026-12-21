@@ -129,6 +129,7 @@ export function AppAccessGate() {
                     onOpenHumanCheck={() => auth.openHumanCheck()}
                     language={i18n.locale()}
                     onChangeLanguage={languageStep.reopen}
+                    onOpenUrl={(url) => void appPort().openUrl(url)}
                   />
                 }
               >

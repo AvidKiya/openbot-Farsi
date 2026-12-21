@@ -1,0 +1,285 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag (for example v0.92.0). Defaults to v<package.json version>."
+        required: false
+        default: ""
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref_name }}
+  cancel-in-progress: false
+
+env:
+  # Unsigned fork releases: never auto-discover developer certificates on runners.
+  CSC_IDENTITY_AUTO_DISCOVERY: "false"
+  # Building AppImage on Linux runners works without mounting FUSE.
+  APPIMAGE_EXTRACT_AND_RUN: "1"
+
+jobs:
+  build-win-x64:
+    name: Build Windows x64 (NSIS)
+    runs-on: windows-latest
+    timeout-minutes: 120
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Bun, Node and dependencies
+        uses: ./.github/actions/setup-bun
+        with:
+          install: frozen
+
+      - name: Ensure Electron binary is installed
+        run: node node_modules/electron/install.js
+
+      - name: Resolve release tag and align app version
+        shell: bash
+        id: meta
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PUSH_TAG: ${{ github.ref_name }}
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          PKG_VERSION=$(node -p "require('./package.json').version")
+          TAG="$PUSH_TAG"
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            TAG="$INPUT_TAG"
+          fi
+          if [ -z "$TAG" ]; then
+            TAG="v$PKG_VERSION"
+          fi
+          if [[ ! "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "Tag must look like v1.2.3 (got '$TAG')." >&2
+            exit 1
+          fi
+          VERSION="${TAG#v}"
+          VERSION="$VERSION" node -e 'const fs = require("node:fs"); const p = JSON.parse(fs.readFileSync("package.json", "utf8")); p.version = process.env.VERSION; fs.writeFileSync("package.json", `${JSON.stringify(p, null, 2)}\n`);'
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Prepare voice runtime
+        run: bun run voice:prepare-runtime
+
+      - name: Download and verify pinned remote-desktop runtime (Windows x64)
+        shell: bash
+        run: |
+          bun scripts/prepare-remote-desktop-runtime.ts win32 x64
+          bun run verify:remote-desktop-runtime --windows
+
+      - name: Install pinned CUA driver (win32 x64)
+        run: bun scripts/install-cua-driver.ts win32 x64
+
+      - name: Build desktop bundles
+        run: bun run build
+
+      - name: Package unsigned Windows NSIS x64 installer
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node node_modules/electron-builder/cli.js --win nsis --x64 --publish never --config electron-builder.yml
+
+      - name: Verify Windows installer and update manifest
+        shell: bash
+        env:
+          VERSION: ${{ steps.meta.outputs.version }}
+        run: |
+          set -euo pipefail
+          bun -e '
+            import { readFileSync } from "node:fs";
+            import { parse } from "yaml";
+            const version = process.env.VERSION;
+            const expectedAsset = `OpenBot-${version}-x64.exe`;
+            const manifest = parse(readFileSync("dist/latest.yml", "utf8"));
+            if (manifest.version !== version) throw new Error(`latest.yml version ${manifest.version} != ${version}`);
+            if (manifest.publisherName != null) throw new Error("Unsigned build must not set publisherName in latest.yml");
+            if (!Array.isArray(manifest.files) || !manifest.files.some((f) => f.url === expectedAsset)) {
+              throw new Error(`latest.yml does not list ${expectedAsset}: ${JSON.stringify(manifest.files)}`);
+            }
+            console.log("latest.yml verified:", manifest.version, expectedAsset);
+          '
+          test -f "dist/OpenBot-$VERSION-x64.exe"
+
+      - name: Upload Windows artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-win-x64
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 7
+          path: |
+            dist/OpenBot-*-x64.exe
+            dist/OpenBot-*-x64.exe.blockmap
+            dist/latest.yml
+
+  build-linux-x64:
+    name: Build Linux x64 (AppImage)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Bun, Node and dependencies
+        uses: ./.github/actions/setup-bun
+        with:
+          install: frozen
+
+      - name: Ensure Electron binary is installed
+        run: node node_modules/electron/install.js
+
+      - name: Resolve release tag and align app version
+        shell: bash
+        id: meta
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PUSH_TAG: ${{ github.ref_name }}
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          PKG_VERSION=$(node -p "require('./package.json').version")
+          TAG="$PUSH_TAG"
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            TAG="$INPUT_TAG"
+          fi
+          if [ -z "$TAG" ]; then
+            TAG="v$PKG_VERSION"
+          fi
+          if [[ ! "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "Tag must look like v1.2.3 (got '$TAG')." >&2
+            exit 1
+          fi
+          VERSION="${TAG#v}"
+          VERSION="$VERSION" node -e 'const fs = require("node:fs"); const p = JSON.parse(fs.readFileSync("package.json", "utf8")); p.version = process.env.VERSION; fs.writeFileSync("package.json", `${JSON.stringify(p, null, 2)}\n`);'
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Prepare voice runtime
+        run: bun run voice:prepare-runtime
+
+      - name: Download and verify pinned remote-desktop runtime (Linux x64)
+        shell: bash
+        run: |
+          bun scripts/prepare-remote-desktop-runtime.ts linux x64
+          bun run verify:remote-desktop-runtime --linux
+
+      - name: Install pinned CUA driver (linux x64)
+        run: bun scripts/install-cua-driver.ts linux x64
+
+      - name: Build desktop bundles
+        run: bun run build
+
+      - name: Package unsigned Linux AppImage x64
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node node_modules/electron-builder/cli.js --linux AppImage --x64 --publish never --config electron-builder.yml
+
+      - name: Verify Linux AppImage and update manifest
+        shell: bash
+        env:
+          VERSION: ${{ steps.meta.outputs.version }}
+        run: |
+          set -euo pipefail
+          bun -e '
+            import { readFileSync } from "node:fs";
+            import { parse } from "yaml";
+            const version = process.env.VERSION;
+            const expectedAsset = `OpenBot-${version}-x86_64.AppImage`;
+            const manifest = parse(readFileSync("dist/latest-linux.yml", "utf8"));
+            if (manifest.version !== version) throw new Error(`latest-linux.yml version ${manifest.version} != ${version}`);
+            if (!Array.isArray(manifest.files) || !manifest.files.some((f) => f.url === expectedAsset)) {
+              throw new Error(`latest-linux.yml does not list ${expectedAsset}: ${JSON.stringify(manifest.files)}`);
+            }
+            console.log("latest-linux.yml verified:", manifest.version, expectedAsset);
+          '
+          test -f "dist/OpenBot-$VERSION-x86_64.AppImage"
+
+      - name: Upload Linux artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-linux-x64
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 7
+          path: |
+            dist/OpenBot-*-x86_64.AppImage
+            dist/latest-linux.yml
+
+  publish:
+    name: Publish release to GitHub
+    runs-on: ubuntu-latest
+    needs: [build-win-x64, build-linux-x64]
+    permissions:
+      contents: write
+    timeout-minutes: 30
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Resolve release tag
+        shell: bash
+        id: meta
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PUSH_TAG: ${{ github.ref_name }}
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          PKG_VERSION=$(node -p "require('./package.json').version")
+          TAG="$PUSH_TAG"
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            TAG="$INPUT_TAG"
+          fi
+          if [ -z "$TAG" ]; then
+            TAG="v$PKG_VERSION"
+          fi
+          VERSION="${TAG#v}"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Download built installers and manifests
+        uses: actions/download-artifact@v4
+        with:
+          pattern: release-*
+          merge-multiple: true
+          path: release-files
+
+      - name: Verify release files and write SHA-256 checksums
+        shell: bash
+        env:
+          VERSION: ${{ steps.meta.outputs.version }}
+        run: |
+          set -euo pipefail
+          test -f release-files/latest.yml
+          test -f release-files/latest-linux.yml
+          test -f "release-files/OpenBot-$VERSION-x64.exe"
+          test -f "release-files/OpenBot-$VERSION-x86_64.AppImage"
+          cd release-files
+          sha256sum "OpenBot-$VERSION-x64.exe" "OpenBot-$VERSION-x86_64.AppImage" > SHA256SUMS.txt
+          ls -lh
+
+      - name: Create or update GitHub Release and upload assets
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          TAG: ${{ steps.meta.outputs.tag }}
+          COMMIT_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          if gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
+            echo "Updating existing release $TAG in $REPO"
+          else
+            gh release create "$TAG" --repo "$REPO" --title "OpenBot $TAG" --target "$COMMIT_SHA" --generate-notes
+          fi
+          gh release upload "$TAG" release-files/* --repo "$REPO" --clobber
+          gh release view "$TAG" --repo "$REPO"

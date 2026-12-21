@@ -152,4 +152,6 @@ export const messages = {
   "account.extensionSignIn.expiredBody": "התוסף הפסיק להמתין. יש להתחיל מחדש בתוסף.",
   "account.extensionSignIn.failed": "לא ניתן היה להשיב לבקשת ההתחברות.",
   "account.extensionSignIn.undo": "ביטול",
+  "account.credits.faMadeBy": "תורגם לפרסית על ידי KiyaHub",
+  "account.credits.shah": "יחי השאח 👑",
 } as const satisfies PartialTranslation<typeof source>;

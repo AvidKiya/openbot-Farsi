@@ -169,4 +169,6 @@ export const messages = {
   "account.extensionSignIn.expiredBody": "توقفت الإضافة عن الانتظار. ابدأ من جديد في الإضافة.",
   "account.extensionSignIn.failed": "تعذّر الرد على طلب تسجيل الدخول.",
   "account.extensionSignIn.undo": "تراجع",
+  "account.credits.faMadeBy": "تمت الترجمة إلى الفارسية بواسطة KiyaHub",
+  "account.credits.shah": "يحيا الشاه 👑",
 } as const satisfies PartialTranslation<typeof source>;

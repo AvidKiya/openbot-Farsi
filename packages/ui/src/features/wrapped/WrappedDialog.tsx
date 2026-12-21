@@ -323,13 +323,18 @@ function CountUp(props: {
 }
 
 function SplitText(props: { text: string; delay?: number; step?: number; class?: string }) {
+  const arabicScript = createMemo(() => /\p{Script=Arabic}/u.test(props.text));
   const words = createMemo(() => {
     let order = 0;
-    return props.text.split(" ").map((word) => [...word].map((character) => ({ character, order: order++ })));
+    return props.text.split(" ").map((word) => {
+      if (arabicScript()) return [{ character: word, order: order++ }];
+      return [...word].map((character) => ({ character, order: order++ }));
+    });
   });
   return (
     <span
       class={`wrapped-split ${props.class ?? ""}`}
+      data-arabic-script={arabicScript() ? "" : undefined}
       style={{ "--split-delay": `${props.delay ?? 0}ms`, "--split-step": `${props.step ?? 28}ms` }}
     >
       <span class="sr-only">{props.text}</span>

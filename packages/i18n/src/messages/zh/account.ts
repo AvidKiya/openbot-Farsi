@@ -139,4 +139,6 @@ export const messages = {
   "account.extensionSignIn.expiredBody": "扩展程序已停止等待。请在扩展程序中重新开始。",
   "account.extensionSignIn.failed": "无法回应登录请求。",
   "account.extensionSignIn.undo": "撤销",
+  "account.credits.faMadeBy": "由 KiyaHub 翻译成波斯语",
+  "account.credits.shah": "沙阿万岁 👑",
 } as const satisfies PartialTranslation<typeof source>;

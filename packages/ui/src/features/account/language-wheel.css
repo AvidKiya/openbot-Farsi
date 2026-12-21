@@ -122,8 +122,20 @@
 }
 
 .language-wheel-flag {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   scale: 0.9;
   letter-spacing: 0;
+}
+
+.language-wheel-flag-art {
+  display: block;
+  width: 1.4em;
+  height: auto;
+  aspect-ratio: 3 / 2;
+  border-radius: var(--openbot-radius-sm);
+  flex: none;
 }
 
 .language-wheel-continue {

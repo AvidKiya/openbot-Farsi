@@ -20,8 +20,8 @@ electronFuses:
   grantFileProtocolExtraPrivileges: false
 publish:
   provider: github
-  owner: openbot-hub
-  repo: openbot
+  owner: KiyaHub
+  repo: OpenBotFarsi
 files:
   - out/**/*
   - package.json

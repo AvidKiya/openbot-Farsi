@@ -148,4 +148,6 @@ export const messages = {
   "account.extensionSignIn.expiredBody": "De extensie wacht niet meer. Begin opnieuw in de extensie.",
   "account.extensionSignIn.failed": "Kan het inlogverzoek niet beantwoorden.",
   "account.extensionSignIn.undo": "Ongedaan maken",
+  "account.credits.faMadeBy": "Naar het Perzisch vertaald door KiyaHub",
+  "account.credits.shah": "Leve de sjah 👑",
 } as const satisfies PartialTranslation<typeof source>;

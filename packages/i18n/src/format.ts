@@ -101,7 +101,7 @@ export function createFormat(locale: TranslatedLocale, intlLocale: string | null
   const format: AppFormat = {
     locale,
     number: (value, options) => numberFormat(tag, options).format(value),
-    compact: (value) => compactNumber(locale, value),
+    compact: (value) => compactNumber(tag ?? locale, value),
     percent: (value, options) => numberFormat(tag, { style: "percent", ...options }).format(value),
     currencyUsd: (value, options) =>
       numberFormat(tag, { style: "currency", currency: "USD", ...options }).format(value),

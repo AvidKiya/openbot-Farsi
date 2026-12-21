@@ -6,6 +6,7 @@ export const TRANSLATED_LOCALES = [
   "ar",
   "de",
   "es",
+  "fa",
   "fr",
   "he",
   "it",
@@ -51,7 +52,13 @@ export function resolveLocale(language: AppLanguage, systemLocale: string): Tran
 }
 
 export function formatLocale(language: AppLanguage, systemLocale: string, hourCycle?: HourCycle): string {
-  return withHourCycle(dateLocale(language, systemLocale), hourCycle);
+  const tag = withHourCycle(dateLocale(language, systemLocale), hourCycle);
+  if (resolveLocale(language, systemLocale) !== "fa") return tag;
+  try {
+    return new Intl.Locale(tag, { numberingSystem: "latn" }).toString();
+  } catch {
+    return tag;
+  }
 }
 
 export function withHourCycle(tag: string, hourCycle: HourCycle | undefined): string {
@@ -87,7 +94,7 @@ function dateLocale(language: AppLanguage, systemLocale: string): string {
   }
 }
 
-const RIGHT_TO_LEFT_LOCALES: ReadonlySet<TranslatedLocale> = new Set(["ar", "he"]);
+const RIGHT_TO_LEFT_LOCALES: ReadonlySet<TranslatedLocale> = new Set(["ar", "fa", "he"]);
 
 export type LayoutDirection = "ltr" | "rtl";
 

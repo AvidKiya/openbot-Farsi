@@ -28,6 +28,7 @@ interface AccountLoginProps {
   notice?: JSX.Element;
   language?: TranslatedLocale;
   onChangeLanguage?: () => void;
+  onOpenUrl?: (url: string) => void;
   inviteField?: boolean;
   initialInviteCode?: string | undefined;
   revealed?: boolean;
@@ -51,6 +52,8 @@ const UNCERTAIN_EMAIL_DELIVERY_ISSUES = new Set([
 ]);
 
 const PRODUCT_NAME = "OpenBot";
+const KIYA_GITHUB_URL = "https://github.com/KiyaHub";
+const OPENBOT_FARSI_REPO_URL = "https://github.com/KiyaHub/OpenBotFarsi";
 const EMAIL_PLACEHOLDER = "you@example.com";
 const EMAIL_MARKER = "\u0000";
 const HOUR_SECONDS = 60 * 60;
@@ -59,6 +62,13 @@ const LONG_WAIT_DAY_THRESHOLD_SECONDS = 2 * DAY_SECONDS;
 
 export function AccountLogin(props: AccountLoginProps) {
   const { t, sourceText } = useText();
+  const openCredit = (url: string) => {
+    if (props.onOpenUrl) {
+      props.onOpenUrl(url);
+      return;
+    }
+    window.open(url, "_blank", "noopener,noreferrer");
+  };
   const [email, setEmail] = createSignal("");
   const [code, setCode] = createSignal("");
   const [inviteCode, setInviteCode] = createSignal(
@@ -890,6 +900,26 @@ export function AccountLogin(props: AccountLoginProps) {
           {props.notice}
         </div>
       </footer>
+      <div class="account-login-credits">
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          class="account-login-credit-link"
+          onClick={() => openCredit(OPENBOT_FARSI_REPO_URL)}
+        >
+          {t("account.credits.faMadeBy")}
+        </Button>
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          class="account-login-credit-link"
+          onClick={() => openCredit(KIYA_GITHUB_URL)}
+        >
+          {t("account.credits.shah")}
+        </Button>
+      </div>
       <For each={bursts()}>{(burst) => <Confetti origin={burst.origin} />}</For>
     </main>
   );

@@ -23,7 +23,7 @@ const SHELL_TEXT_KEYS = {
   note: "status.site.encryptedNote",
 } as const;
 
-const RIGHT_TO_LEFT = ["ar", "he"];
+const RIGHT_TO_LEFT = ["ar", "fa", "he"];
 
 const ICON =
   'viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"';

@@ -510,6 +510,12 @@
   white-space: nowrap;
 }
 
+.wrapped-split[data-arabic-script],
+.wrapped-split[data-arabic-script] .wrapped-word,
+.wrapped-split[data-arabic-script] .wrapped-char {
+  letter-spacing: 0;
+}
+
 .wrapped-char {
   display: inline-block;
   animation: wrapped-char 820ms var(--wrapped-snap) both;

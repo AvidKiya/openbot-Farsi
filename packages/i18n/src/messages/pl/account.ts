@@ -157,4 +157,6 @@ export const messages = {
   "account.extensionSignIn.expiredBody": "Rozszerzenie przestało czekać. Zacznij od nowa w rozszerzeniu.",
   "account.extensionSignIn.failed": "Nie udało się odpowiedzieć na prośbę o logowanie.",
   "account.extensionSignIn.undo": "Cofnij",
+  "account.credits.faMadeBy": "Zlokalizowano na język perski przez KiyaHub",
+  "account.credits.shah": "Niech żyje szah 👑",
 } as const satisfies PartialTranslation<typeof source>;

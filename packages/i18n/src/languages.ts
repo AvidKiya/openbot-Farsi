@@ -11,6 +11,7 @@ const labels: Record<AppLanguage, string> = {
   ar: "العربية",
   de: "Deutsch",
   es: "Español",
+  fa: "فارسی",
   en: "English",
   fr: "Français",
   he: "עברית",
