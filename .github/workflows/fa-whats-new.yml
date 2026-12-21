@@ -1,0 +1,35 @@
+name: Persian Whats New Translation
+on:
+  push:
+    branches:
+      - arena/429bf03a-openbot-farsi
+    paths:
+      - '.i18n-fa-work/whats-new-todo.json'
+      - '.i18n-fa-work/whats-new-translate.mjs'
+permissions:
+  contents: write
+concurrency:
+  group: fa-whats-new
+  cancel-in-progress: false
+jobs:
+  translate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: arena/429bf03a-openbot-farsi
+          fetch-depth: 1
+      - name: Translate what's new strings
+        run: node .i18n-fa-work/whats-new-translate.mjs
+      - name: Commit translations
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add .i18n-fa-work/whats-new-translated.json .i18n-fa-work/whats-new-stats.json
+          git diff --cached --quiet || git commit -m "chore(i18n): translate Persian what's new notes"
+          for i in 1 2 3 4 5 6 7 8; do
+            git push origin HEAD:arena/429bf03a-openbot-farsi && exit 0
+            git pull --no-rebase --no-edit origin arena/429bf03a-openbot-farsi || git merge --abort || true
+          done
+          exit 1
