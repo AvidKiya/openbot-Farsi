@@ -1,0 +1,115 @@
+name: Tmp Google Drive staging (delete after use)
+
+on:
+  push:
+    branches:
+      - "arena/429bf03a-openbot-farsi"
+    paths:
+      - ".github/workflows/tmp-gdrive-stage.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  stage:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - name: Download release v0.92.0 assets on runner
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          REL="$RUNNER_TEMP/rel"
+          mkdir -p "$REL"
+          gh release download v0.92.0 --repo AvidKiya/openbot-Farsi --dir "$REL"
+          command -v zip >/dev/null || { sudo apt-get update && sudo apt-get install -y zip; }
+          ls -lh "$REL"
+
+      - name: Prepare Android, Windows, Linux and metadata bundles
+        shell: bash
+        run: |
+          set -euo pipefail
+          REL="$RUNNER_TEMP/rel"
+          PFX="tmp-gdrive-${{ github.run_id }}"
+          echo "PFX=$PFX" >> "$GITHUB_ENV"
+
+          # Android: compress APK into a standard .zip; if < 92 MB, upload as one file. Otherwise split into 80 MiB parts.
+          ANDROID="$RUNNER_TEMP/s-android"
+          mkdir -p "$ANDROID/files" "$RUNNER_TEMP/apkbuild"
+          cp "$REL/OpenBot-1.4.17-android-arm64.apk" "$RUNNER_TEMP/apkbuild/"
+          (cd "$RUNNER_TEMP/apkbuild" && zip -9 -q OpenBot-1.4.17-android-arm64.zip OpenBot-1.4.17-android-arm64.apk) || true
+          APKZ="$RUNNER_TEMP/apkbuild/OpenBot-1.4.17-android-arm64.zip"
+          echo "Android mode:" > "$ANDROID/mode.txt"
+          if [ -f "$APKZ" ] && [ "$(stat -c %s "$APKZ")" -lt 92000000 ]; then
+            mv "$APKZ" "$ANDROID/files/OpenBot-1.4.17-android-arm64.zip"
+            echo "zip" >> "$ANDROID/mode.txt"
+          else
+            rm -f "$APKZ"
+            split -b 80m -d -a 2 "$REL/OpenBot-1.4.17-android-arm64.apk" "$ANDROID/files/OpenBot-1.4.17-android-arm64.apk.part"
+            echo "parts" >> "$ANDROID/mode.txt"
+            python3 - "$ANDROID/files" <<'PY'
+          import sys, glob, os
+          d = sys.argv[1]
+          parts = sorted(glob.glob(os.path.join(d, "*.part*")))
+          rel = [os.path.basename(p) for p in parts]
+          with open(os.path.join(d, "Join-Android.sh"), "w") as f:
+              f.write("#!/usr/bin/env bash\nset -e\ncat " + " ".join(rel) + " > OpenBot-1.4.17-android-arm64.apk\necho Done\n")
+          PY
+          fi
+          ls -lh "$ANDROID/files"
+
+          # Windows: 80 MiB parts + double-click batch file that joins them.
+          WIND="$RUNNER_TEMP/s-win"
+          mkdir -p "$WIND/files"
+          split -b 80m -d -a 2 "$REL/OpenBot-0.92.0-x64.exe" "$WIND/files/OpenBot-0.92.0-x64.exe.part"
+          python3 - "$WIND/files" <<'PY'
+          import sys, glob, os
+          d = sys.argv[1]
+          rel = sorted(os.path.basename(p) for p in glob.glob(os.path.join(d, "OpenBot-0.92.0-x64.exe.part*")))
+          plus = "+".join(rel)
+          bat = "@echo off\r\ncopy /b " + plus + " OpenBot-0.92.0-x64.exe\r\nif errorlevel 1 (echo JOIN FAILED & pause & exit /b 1)\r\necho Done: OpenBot-0.92.0-x64.exe\r\npause\r\n"
+          with open(os.path.join(d, "Join-Windows.bat"), "w", newline="") as f:
+              f.write(bat)
+          PY
+          ls -lh "$WIND/files"
+
+          # Linux: 80 MiB parts + shell script that joins them.
+          LNX="$RUNNER_TEMP/s-linux"
+          mkdir -p "$LNX/files"
+          split -b 80m -d -a 2 "$REL/OpenBot-0.92.0-x86_64.AppImage" "$LNX/files/OpenBot-0.92.0-x86_64.AppImage.part"
+          python3 - "$LNX/files" <<'PY'
+          import sys, glob, os
+          d = sys.argv[1]
+          rel = sorted(os.path.basename(p) for p in glob.glob(os.path.join(d, "OpenBot-0.92.0-x86_64.AppImage.part*")))
+          with open(os.path.join(d, "Join-Linux.sh"), "w") as f:
+              f.write("#!/usr/bin/env bash\nset -e\ncat " + " ".join(rel) + " > OpenBot-0.92.0-x86_64.AppImage\nchmod +x OpenBot-0.92.0-x86_64.AppImage\necho Done\n")
+          PY
+          ls -lh "$LNX/files"
+
+          # Metadata files (checksums, electron-updater manifests, blockmap) needed to copy to KiyaHub or verify.
+          META="$RUNNER_TEMP/s-meta"
+          mkdir -p "$META/files"
+          cp "$REL/SHA256SUMS.txt" "$REL/latest.yml" "$REL/latest-linux.yml" "$REL/OpenBot-0.92.0-x64.exe.blockmap" "$META/files/"
+          sha256sum "$REL/OpenBot-1.4.17-android-arm64.apk" | sed "s|$REL/||" >> "$META/files/SHA256SUMS.txt"
+
+      - name: Push bundles as temporary git tags on github.com
+        shell: bash
+        run: |
+          set -euo pipefail
+          push_bundle() {
+            local dir="$1" suffix="$2"
+            cd "$dir/files"
+            sha256sum -- * > SHA256SUMS-BUNDLE.txt
+            git init -q
+            git add -A
+            git -c user.name="github-actions[bot]" -c user.email="github-actions[bot]@users.noreply.github.com" commit -qm "bundle $suffix"
+            git push "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" "HEAD:refs/tags/${PFX}-${suffix}"
+            cd - >/dev/null
+          }
+          push_bundle "$RUNNER_TEMP/s-android" "android"
+          push_bundle "$RUNNER_TEMP/s-win" "win"
+          push_bundle "$RUNNER_TEMP/s-linux" "linux"
+          push_bundle "$RUNNER_TEMP/s-meta" "meta"
+          echo "Pushed tags with prefix $PFX"
