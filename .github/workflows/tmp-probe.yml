@@ -1,0 +1,46 @@
+name: tmp-probe
+on:
+  push:
+    tags:
+      - "tmp-probe-*"
+permissions:
+  contents: write
+jobs:
+  probe:
+    runs-on: windows-2025
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - name: Probe OpenBot 0.96.9 asar layout
+        shell: bash
+        env:
+          GH_PUSH_TOKEN: ${{ github.token }}
+        run: |
+          set -u
+          mkdir -p probe-out
+          exec > >(tee probe-out/run.log) 2>&1
+          push_logs() {
+            rc="$1"; trap - EXIT; sleep 2
+            ( cd probe-out && git init -q && git add -f . && git -c user.email=ci@localhost -c user.name=ci commit -q -m "probe rc=$rc" && git push -f "https://x-access-token:${GH_PUSH_TOKEN}@github.com/AvidKiya/openbot-Farsi.git" HEAD:refs/tags/tmp-probe-log && echo PROBE_LOG_PUSH_OK )
+            exit "$rc"
+          }
+          trap 'push_logs $?' EXIT
+          curl -fL --retry 4 -sS -o probe-out/installer.exe https://github.com/openbot-hub/openbot/releases/download/v0.96.9/OpenBot-0.96.9-x64.exe
+          curl -fL --retry 3 -sS -o probe-out/SHA256SUMS-windows.txt https://github.com/openbot-hub/openbot/releases/download/v0.96.9/SHA256SUMS-windows.txt
+          cat probe-out/SHA256SUMS-windows.txt
+          powershell.exe -NoLogo -NoProfile -Command "\$p = Start-Process -FilePath '$(cygpath -w "$PWD")\\probe-out\\installer.exe' -ArgumentList '/S' -PassThru -Wait; Write-Host ('NSIS exit ' + \$p.ExitCode)"
+          INST="$LOCALAPPDATA/Programs/OpenBot"
+          ls -la "$INST" "$INST/resources" | head -30
+          sha256sum "$INST/OpenBot.exe" "$INST/resources/app.asar"
+          mkdir -p probe-tool && cd probe-tool && npm init -y >/dev/null && npm install --no-audit --no-fund @electron/asar@3 >/dev/null 2>&1 && cd ..
+          node probe-tool/node_modules/@electron/asar/bin/asar.js extract "$INST/resources/app.asar" probe-out/asar-x
+          find probe-out/asar-x -maxdepth 3 | head -60
+          node probe-tool/../probe.mjs probe-out/asar-x probe-out/probe.txt || node "$GITHUB_WORKSPACE/probe.mjs" probe-out/asar-x probe-out/probe.txt
+          wc -l probe-out/probe.txt
+          rm -rf probe-out/asar-x
+          node -e 'const fs=require("fs");const b=fs.readFileSync(process.argv[1]);const s=Buffer.from("dL7pKGdnNz796PbbjQWNKmHXBZaB9tsX","latin1");let c=0,i=-1;while((i=b.indexOf(s,i+1))!==-1)c++;console.log("fuse sentinels in exe:",c)' "$INST/OpenBot.exe"
+          cp "$INST/resources/app.asar" probe-out/app.asar.bak 2>/dev/null || true
+          rm -f probe-out/app.asar.bak probe-out/installer.exe
+          echo PROBE_DONE
